@@ -109,15 +109,10 @@ module Flow = struct
     ) else read_raw flow
 
   let rec read_line flow =
-    let buf = flow.stdin_buf in
-    let i =
-      try Some (String.index buf '\n')
-      with Not_found -> None in
-    match i with
-    | Some i ->
-        let retval = String.sub buf 0 i in
-        flow.stdin_buf <- String.sub flow.stdin_buf i (String.length buf-i);
-        Lwt.return (`Ok retval)
+    match split '\n' flow.stdin_buf with
+    | Some (line, rest) ->
+        flow.stdin_buf <- rest;
+        Lwt.return (`Ok line)
     | None ->
         read_raw flow >>!= fun buf ->
         flow.stdin_buf <- flow.stdin_buf ^ buf;
