@@ -40,7 +40,9 @@ module Make (F : Formats.FRAMING) = struct
   let recv t =
     Lwt_mutex.with_lock t.read_lock (fun () ->
       read_exactly t F.header_size >>!= fun hdr ->
-      read_exactly t (F.body_size_from_header hdr) >>!= fun body ->
+      let size = F.body_size_from_header hdr in
+      if size < 0 then fail (Failure (Printf.sprintf "Msg_chan: invalid body size %d" size)) else
+      read_exactly t size >>!= fun body ->
       return (`Ok (hdr, body))
     )
 
